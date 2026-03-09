@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organograma — Sistema de Saúde Brasileiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --federal:   #0a3d62;
+    --federal-l: #1a6596;
+    --sus:       #145a32;
+    --sus-l:     #1e8449;
+    --agency:    #6c3483;
+    --agency-l:  #9b59b6;
+    --state:     #1a5276;
+    --state-l:   #2e86c1;
+    --mun:       #784212;
+    --mun-l:     #ca6f1e;
+    --council:   #922b21;
+    --council-l: #e74c3c;
+    --inst:      #0e6655;
+    --inst-l:    #17a589;
+    --bg:        #f0f4f8;
+    --card:      #ffffff;
+    --text:      #1a202c;
+    --sub:       #4a5568;
+    --border:    #cbd5e0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0a3d62 0%, #145a32 100%);
+    color: white;
+    padding: 36px 40px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+    position: relative;
+  }
+  header p {
+    margin-top: 8px;
+    font-size: 14px;
+    opacity: 0.75;
+    max-width: 600px;
+    position: relative;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 40px;
+    background: #e8edf2;
+    border-bottom: 1px solid var(--border);
+  }
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+  .leg-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap {
+    padding: 40px 20px 60px;
+    overflow-x: auto;
+  }
+
+  .tree {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-width: 900px;
+  }
+
+  /* NODES */
+  .node {
+    border-radius: 10px;
+    padding: 10px 18px;
+    text-align: center;
+    color: white;
+    position: relative;
+    cursor: default;
+    transition: transform .2s, box-shadow .2s;
+    min-width: 160px;
+    max-width: 220px;
+  }
+  .node:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.18); }
+  .node .node-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .node .node-full {
+    font-size: 10px;
+    opacity: 0.85;
+    margin-top: 3px;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+  .node .node-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 1px 7px;
+    font-size: 9px;
+    margin-top: 5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* LEVEL ROW */
+  .level-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  /* CONNECTORS */
+  .connector-v {
+    width: 2px;
+    background: var(--border);
+    margin: 0 auto;
+  }
+  .connector-h-wrap {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    position: relative;
+  }
+  .connector-h-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 2px;
+    background: var(--border);
+  }
+
+  /* Section labels */
+  .section-label {
+    font-family: 'Sora', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--sub);
+    text-align: center;
+    margin: 6px 0 10px;
+    padding: 4px 16px;
+    background: rgba(0,0,0,0.05);
+    border-radius: 20px;
+    display: inline-block;
+  }
+
+  /* Group boxes */
+  .group-box {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px 20px;
+    background: var(--card);
+    position: relative;
+    width: 100%;
+  }
+  .group-box .group-label {
+    position: absolute;
+    top: -11px;
+    left: 20px;
+    background: var(--card);
+    padding: 0 8px;
+    font-family: 'Sora', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  /* Color classes */
+  .c-federal  { background: linear-gradient(135deg, var(--federal), var(--federal-l)); }
+  .c-sus      { background: linear-gradient(135deg, var(--sus), var(--sus-l)); }
+  .c-agency   { background: linear-gradient(135deg, var(--agency), var(--agency-l)); }
+  .c-state    { background: linear-gradient(135deg, var(--state), var(--state-l)); }
+  .c-mun      { background: linear-gradient(135deg, var(--mun), var(--mun-l)); }
+  .c-council  { background: linear-gradient(135deg, var(--council), var(--council-l)); }
+  .c-inst     { background: linear-gradient(135deg, var(--inst), var(--inst-l)); }
+
+  .flex-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+  /* Arrows between main sections */
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 0 auto;
+  }
+  .arrow-down .line {
+    width: 2px;
+    height: 26px;
+    background: #b0bec5;
+  }
+  .arrow-down .head {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #b0bec5;
+  }
+
+  /* tooltip */
+  .tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a202c;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    width: 220px;
+    z-index: 99;
+    line-height: 1.5;
+    pointer-events: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1a202c;
+  }
+  .node:hover .tooltip { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">🏥 República Federativa do Brasil</div>
+  <h1>Organograma do Sistema de Saúde Brasileiro</h1>
+  <p>Hierarquia dos órgãos públicos de saúde — esferas federal, estadual e municipal</p>
+</header>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#0a3d62"></div> Esfera Federal</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#145a32"></div> Sistema SUS</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#6c3483"></div> Agências Reguladoras</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#1a5276"></div> Esfera Estadual</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#784212"></div> Esfera Municipal</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#922b21"></div> Conselhos</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#0e6655"></div> Inst. / Fundações</div>
+</div>
+
+<div class="chart-wrap">
+<div class="tree">
+
+  <!-- PRESIDÊNCIA -->
+  <div style="text-align:center">
+    <div class="section-label">Governo Federal</div>
+  </div>
+  <div class="node c-federal" style="min-width:200px">
+    <div class="node-title">Presidência da República</div>
+    <div class="node-full">Poder Executivo Federal</div>
+    <div class="node-tag">Chefe de Estado</div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- MINISTÉRIO DA SAÚDE -->
+  <div class="node c-federal" style="min-width:220px; max-width:260px">
+    <div class="node-title">Ministério da Saúde (MS)</div>
+    <div class="node-full">Órgão máximo da saúde pública federal</div>
+    <div class="node-tag">Federal</div>
+    <div class="tooltip">Responsável pela formulação e implementação das políticas nacionais de saúde, coordenação do SUS e financiamento dos programas de saúde pública.</div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- CONSELHO NACIONAL -->
+  <div class="group-box" style="max-width:960px">
+    <div class="group-label">Controle Social & Participação</div>
+    <div class="flex-row">
+      <div class="node c-council" style="min-width:175px">
+        <div class="node-title">CNS</div>
+        <div class="node-full">Conselho Nacional de Saúde</div>
+        <div class="node-tag">Controle Social</div>
+        <div class="tooltip">Instância máxima de deliberação do SUS. Composto por representantes do governo, prestadores, profissionais e usuários. Aprova o orçamento e fiscaliza o MS.</div>
+      </div>
+      <div class="node c-council" style="min-width:175px">
+        <div class="node-title">CONASS</div>
+        <div class="node-full">Conselho Nacional de Secretários Estaduais de Saúde</div>
+        <div class="node-tag">Articulação</div>
+        <div class="tooltip">Representa as Secretarias Estaduais de Saúde. Articula políticas nacionais com as esferas estaduais.</div>
+      </div>
+      <div class="node c-council" style="min-width:175px">
+        <div class="node-title">CONASEMS</div>
+        <div class="node-full">Conselho Nacional de Secretarias Municipais de Saúde</div>
+        <div class="node-tag">Articulação</div>
+        <div class="tooltip">Representa os municípios brasileiros no âmbito federal. Promove a interlocução entre gestão municipal e nacional do SUS.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- SUS -->
+  <div class="node c-sus" style="min-width:240px; max-width:280px; padding: 14px 22px">
+    <div class="node-title" style="font-size:15px">SUS — Sistema Único de Saúde</div>
+    <div class="node-full">Lei nº 8.080/1990 · Princípios: universalidade, integralidade e equidade</div>
+    <div class="node-tag">Política Nacional</div>
+    <div class="tooltip">O SUS é o maior sistema público de saúde do mundo. Garante acesso universal e gratuito a ações e serviços de saúde a toda a população brasileira.</div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- AGÊNCIAS + FUNDAÇÕES -->
+  <div class="group-box" style="max-width:960px; margin-bottom:0">
+    <div class="group-label">Agências Reguladoras & Fundações</div>
+    <div class="flex-row">
+      <div class="node c-agency">
+        <div class="node-title">ANVISA</div>
+        <div class="node-full">Agência Nac. de Vigilância Sanitária</div>
+        <div class="node-tag">Reguladora</div>
+        <div class="tooltip">Controla a qualidade e segurança de alimentos, medicamentos, cosméticos, produtos médicos e serviços de saúde no Brasil.</div>
+      </div>
+      <div class="node c-agency">
+        <div class="node-title">ANS</div>
+        <div class="node-full">Agência Nac. de Saúde Suplementar</div>
+        <div class="node-tag">Reguladora</div>
+        <div class="tooltip">Regula os planos de saúde privados, define coberturas obrigatórias, reajustes e relações entre operadoras e beneficiários.</div>
+      </div>
+      <div class="node c-inst">
+        <div class="node-title">FIOCRUZ</div>
+        <div class="node-full">Fundação Oswaldo Cruz</div>
+        <div class="node-tag">Fundação</div>
+        <div class="tooltip">Principal instituição de C&T em saúde da América Latina. Produz vacinas, medicamentos e realiza pesquisas epidemiológicas.</div>
+      </div>
+      <div class="node c-inst">
+        <div class="node-title">FUNASA</div>
+        <div class="node-full">Fundação Nacional de Saúde</div>
+        <div class="node-tag">Fundação</div>
+        <div class="tooltip">Atua em saneamento básico, saúde indígena e controle de endemias em municípios de pequeno porte.</div>
+      </div>
+      <div class="node c-inst">
+        <div class="node-title">INCA</div>
+        <div class="node-full">Instituto Nacional de Câncer</div>
+        <div class="node-tag">Instituto</div>
+        <div class="tooltip">Referência nacional no controle do câncer, realiza pesquisas, formação de pessoal e assistência oncológica de alta complexidade.</div>
+      </div>
+      <div class="node c-inst">
+        <div class="node-title">HEMOBRÁS</div>
+        <div class="node-full">Empresa Brasileira de Hemoderivados</div>
+        <div class="node-tag">Empresa Pública</div>
+        <div class="tooltip">Produz hemoderivados a partir do sangue coletado pela rede HEMOBRAS/HEMOVIDA para uso no SUS.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- NÍVEL ESTADUAL -->
+  <div style="text-align:center">
+    <div class="section-label">Esfera Estadual</div>
+  </div>
+
+  <div class="group-box" style="max-width:960px">
+    <div class="group-label">26 Estados + DF</div>
+    <div class="flex-row">
+      <div class="node c-state" style="min-width:185px">
+        <div class="node-title">SES</div>
+        <div class="node-full">Secretaria Estadual de Saúde</div>
+        <div class="node-tag">Gestão Estadual</div>
+        <div class="tooltip">Responsável pela gestão do SUS no âmbito estadual: coordena a rede hospitalar, programas regionais e a Vigilância Epidemiológica estadual.</div>
+      </div>
+      <div class="node c-council" style="min-width:185px">
+        <div class="node-title">CES</div>
+        <div class="node-full">Conselho Estadual de Saúde</div>
+        <div class="node-tag">Controle Social</div>
+        <div class="tooltip">Fiscaliza e delibera sobre a política estadual de saúde. Composto paritariamente por representantes de usuários, profissionais, governo e prestadores.</div>
+      </div>
+      <div class="node c-state" style="min-width:185px">
+        <div class="node-title">CIB</div>
+        <div class="node-full">Comissão Intergestores Bipartite</div>
+        <div class="node-tag">Pactuação</div>
+        <div class="tooltip">Instância de negociação e pactuação entre Estado e municípios. Define prioridades, responsabilidades e fluxos na organização regional do SUS.</div>
+      </div>
+      <div class="node c-inst" style="min-width:185px">
+        <div class="node-title">LACEN</div>
+        <div class="node-full">Laboratório Central de Saúde Pública</div>
+        <div class="node-tag">Laboratorial</div>
+        <div class="tooltip">Realiza exames de referência estadual para vigilância epidemiológica, ambiental e sanitária.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- COMISSÃO TRIPARTITE -->
+  <div class="node c-federal" style="min-width:230px; max-width:270px">
+    <div class="node-title">CIT</div>
+    <div class="node-full">Comissão Intergestores Tripartite</div>
+    <div class="node-tag">Pactuação Federal</div>
+    <div class="tooltip">Foro de negociação entre União (MS), estados (CONASS) e municípios (CONASEMS). Define normas e diretrizes do SUS em nível nacional.</div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- NÍVEL MUNICIPAL -->
+  <div style="text-align:center">
+    <div class="section-label">Esfera Municipal · ~5.570 municípios</div>
+  </div>
+
+  <div class="group-box" style="max-width:960px">
+    <div class="group-label">Gestão Local do SUS</div>
+    <div class="flex-row">
+      <div class="node c-mun" style="min-width:185px">
+        <div class="node-title">SMS</div>
+        <div class="node-full">Secretaria Municipal de Saúde</div>
+        <div class="node-tag">Gestão Municipal</div>
+        <div class="tooltip">Gerencia a atenção básica, UBSs, ESF, CAPS, vigilâncias e serviços municipais. É a porta de entrada preferencial do SUS.</div>
+      </div>
+      <div class="node c-council" style="min-width:185px">
+        <div class="node-title">CMS</div>
+        <div class="node-full">Conselho Municipal de Saúde</div>
+        <div class="node-tag">Controle Social</div>
+        <div class="tooltip">Fiscaliza e delibera sobre a política municipal de saúde. A participação da comunidade é garantida com 50% das vagas para usuários.</div>
+      </div>
+      <div class="node c-mun" style="min-width:185px">
+        <div class="node-title">UBS / USF</div>
+        <div class="node-full">Unidade Básica / Saúde da Família</div>
+        <div class="node-tag">Atenção Básica</div>
+        <div class="tooltip">Porta de entrada do SUS. A Estratégia Saúde da Família (ESF) é o principal modelo de atenção primária, com equipes multiprofissionais territoriais.</div>
+      </div>
+      <div class="node c-mun" style="min-width:185px">
+        <div class="node-title">CAPS</div>
+        <div class="node-full">Centro de Atenção Psicossocial</div>
+        <div class="node-tag">Saúde Mental</div>
+        <div class="tooltip">Referência municipal em saúde mental, dependência química e reabilitação psicossocial, substitutivo ao modelo manicomial.</div>
+      </div>
+      <div class="node c-mun" style="min-width:185px">
+        <div class="node-title">NASF-AB</div>
+        <div class="node-full">Núcleo Amp. de Saúde da Família</div>
+        <div class="node-tag">Apoio Matricial</div>
+        <div class="tooltip">Equipes multiprofissionais que dão suporte às equipes de Saúde da Família, ampliando a resolubilidade da atenção básica.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- ATENÇÃO ESPECIALIZADA -->
+  <div style="text-align:center">
+    <div class="section-label">Atenção de Média e Alta Complexidade</div>
+  </div>
+  <div class="group-box" style="max-width:960px">
+    <div class="group-label">Rede Hospitalar & Especializada</div>
+    <div class="flex-row">
+      <div class="node c-sus" style="min-width:170px">
+        <div class="node-title">Hospitais Públicos</div>
+        <div class="node-full">Federais, Estaduais e Municipais</div>
+        <div class="node-tag">Internação</div>
+      </div>
+      <div class="node c-sus" style="min-width:170px">
+        <div class="node-title">UPA 24h</div>
+        <div class="node-full">Unidade de Pronto Atendimento</div>
+        <div class="node-tag">Urgência</div>
+        <div class="tooltip">Unidades intermediárias entre UBS e pronto-socorro hospitalar, com atendimento 24 horas para urgências de média complexidade.</div>
+      </div>
+      <div class="node c-sus" style="min-width:170px">
+        <div class="node-title">AMB / Policlínicas</div>
+        <div class="node-full">Ambulatórios Especializados</div>
+        <div class="node-tag">Média Complexidade</div>
+      </div>
+      <div class="node c-sus" style="min-width:170px">
+        <div class="node-title">SAMU 192</div>
+        <div class="node-full">Serviço de Atendimento Móvel de Urgência</div>
+        <div class="node-tag">Urgência Móvel</div>
+        <div class="tooltip">Regulação e atendimento pré-hospitalar de urgência e emergência, integrado às Centrais de Regulação Médica.</div>
+      </div>
+      <div class="node c-sus" style="min-width:170px">
+        <div class="node-title">Hosp. de Alta Compl.</div>
+        <div class="node-full">Incl. Oncologia, Transplante, Cardio</div>
+        <div class="node-tag">Alta Complexidade</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tree -->
+</div><!-- /chart-wrap -->
+
+<footer style="text-align:center; padding: 20px; font-size:11px; color: #718096; border-top: 1px solid #e2e8f0; background: white;">
+  Baseado na estrutura vigente do SUS (Lei nº 8.080/1990 e Lei nº 8.142/1990) · Passe o cursor sobre os nós para mais detalhes
+</footer>
+
+</body>
+</html>
